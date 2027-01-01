@@ -16,7 +16,7 @@ fi
 
 # Apply deterministic V4L2 image & white balance controls.
 v4l2-ctl -d "$DEV" -c \
-  brightness=50,contrast=50,saturation=50,sharpness=40,power_line_frequency=1,white_balance_automatic=0
+  brightness=50,contrast=50,saturation=50,sharpness=40,backlight_compensation=7,power_line_frequency=1,white_balance_automatic=0
 v4l2-ctl -d "$DEV" -c white_balance_temperature=4600
 
 echo "Applied OBSBOT Tiny 3 Lite studio settings on $DEV."
