@@ -1,127 +1,213 @@
-@import "mocha.css"; 
+/* OLED Matte Black + Floating Islands + Expanding Dynamic High-Contrast Pill */
+@define-color oled_black #000000;
+@define-color oled_surface #121215;
+@define-color oled_hover #1e1e23;
+@define-color oled_border #27272c;
+@define-color ink_primary #f4f4f5;
+@define-color ink_secondary #d4d4d8;
+@define-color ink_muted #71717a;
+@define-color accent_amber #f59e0b;
+@define-color accent_red #f87171;
 
 * {
-    font-family: "MesloLGS Nerd Font Mono Bold";
-    font-size: 16px;
-    min-height: 0;
+    font-family: "MesloLGS Nerd Font", "Font Awesome 7 Free Solid", "Font Awesome 7 Free", "Font Awesome 7 Brands", "Symbols Nerd Font Mono", "CaskaydiaCove Nerd Font", sans-serif;
+    font-size: 14px;
     font-weight: bold;
+    min-height: 0;
 }
 
 window#waybar {
-    background: transparent;
-    background-color: @crust;
-    color: @overlay0;
-    transition-property: background-color;
-    transition-duration: 0.1s;
-    border-bottom: 1px solid @overlay1;
+    background-color: transparent;
+    color: @ink_primary;
 }
 
-#window {
-    margin: 8px;
-    padding-left: 8;
-    padding-right: 8;
+tooltip {
+    background-color: @oled_black;
+    border: 1px solid @oled_border;
+    border-radius: 10px;
+}
+
+tooltip label {
+    color: @ink_primary;
+    padding: 4px 8px;
 }
 
 button {
-    box-shadow: inset 0 -3px transparent;
+    box-shadow: none;
+    text-shadow: none;
     border: none;
-    border-radius: 0;
+    outline: none;
 }
 
-button:hover {
-    background: inherit;
-    color: @mauve;
-    border-top: 2px solid @mauve;
+/* Floating Islands: True OLED Black with Crisp Matte Hairline Border */
+#workspaces,
+#window,
+.modules-right {
+    background-color: @oled_black;
+    border: 1px solid @oled_border;
+    border-radius: 14px;
+}
+
+/* Left Island: Workspaces (Expanding Dynamic High-Contrast Pill) */
+#workspaces {
+    padding: 4px 6px;
 }
 
 #workspaces button {
-    padding: 0 4px;
+    background-color: @oled_surface;
+    color: @ink_muted;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    min-width: 24px;
+    padding: 2px 10px;
+    margin: 0 3px;
+    transition: all 0.2s ease-in-out;
 }
 
-#workspaces button.focused {
-    background-color: rgba(0, 0, 0, 0.3);
-    color: @rosewater;
-    border-top: 2px solid @rosewater;
+#workspaces button:hover {
+    background-color: @oled_hover;
+    color: @ink_primary;
 }
 
+/* Visible on the other monitor */
+#workspaces button.visible {
+    background-color: @oled_hover;
+    color: @ink_secondary;
+    border: 1px solid #3f3f46;
+}
+
+/* Active workspace on this monitor: crisp high-contrast expanding pill */
 #workspaces button.active {
-    background-color: rgba(0, 0, 0, 0.3);
-    color: @mauve;
-    border-top: 2px solid @mauve;
+    background-color: @ink_primary;
+    color: @oled_black;
+    border: 1px solid @ink_primary;
+    min-width: 46px;
+    padding: 2px 16px;
+    font-weight: bold;
+}
+
+#workspaces button.active:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: @oled_black;
 }
 
 #workspaces button.urgent {
-    background-color: #eb4d4b;
+    background-color: @accent_red;
+    color: @oled_black;
+    border: 1px solid @accent_red;
 }
 
+/* Center Island: Active Window Title */
+#window {
+    color: @ink_secondary;
+    padding: 4px 16px;
+    font-weight: normal;
+}
+
+window#waybar.empty #window {
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+/* Right Island: Monochrome Matte Controls + Surgical Semantic Accents */
+.modules-right {
+    padding: 4px 10px;
+}
+
+#idle_inhibitor,
 #pulseaudio,
-#clock,
-#battery,
+#network,
+#power-profiles-daemon,
 #cpu,
 #memory,
-#disk,
-#temperature,
-#backlight,
-#wireplumber,
+#language,
 #tray,
-#network,
-#mode,
-#scratchpad {
-  margin-top: 2px;
-  margin-bottom: 2px;
-  margin-left: 4px;
-  margin-right: 4px;
-  padding-left: 4px;
-  padding-right: 4px;
+#custom-power {
+    color: @ink_secondary;
+    padding: 2px 10px;
+    margin: 0 2px;
+    border-radius: 999px;
+    transition: background-color 0.15s ease;
 }
 
-#clock {
-    color: @maroon;
-    border-bottom: 2px solid @maroon;
+#idle_inhibitor:hover,
+#pulseaudio:hover,
+#network:hover,
+#power-profiles-daemon:hover,
+#cpu:hover,
+#memory:hover,
+#language:hover,
+#clock:hover {
+    background-color: @oled_hover;
 }
 
-#clock.date {
-    color: @mauve;
-    border-bottom: 2px solid @mauve;
-}
-
-#pulseaudio {
-    color: @blue;
-    border-bottom: 2px solid @blue;
-}
-
-#network {
-    color: @yellow;
-    border-bottom: 2px solid @yellow;
-}
-
+/* Extra right padding on modules ending with wide Nerd Font / FA glyphs */
 #idle_inhibitor {
-    margin-right: 12px;
-    color: #7cb342;
+    color: @ink_muted;
+    padding: 2px 16px 2px 10px;
 }
 
 #idle_inhibitor.activated {
-    color: @red;
+    color: @accent_amber;
+    background-color: rgba(245, 158, 11, 0.14);
 }
 
-#battery {
-    color: @green;
-    border-bottom: 2px solid @green;
+#pulseaudio {
+    padding: 2px 13px 2px 10px;
 }
 
-/* If workspaces is the leftmost module, omit left margin */
-.modules-left>widget:first-child>#workspaces {
-    margin-left: 0;
+#pulseaudio.muted {
+    color: @ink_muted;
 }
 
-/* If workspaces is the rightmost module, omit right margin */
-.modules-right>widget:last-child>#workspaces {
-    margin-right: 0;
+#network {
+    padding: 2px 16px 2px 10px;
 }
 
-#custom-vpn {
-    color: @lavender;
-    border-radius: 15px;
-    padding-left: 6px;
-    padding-right: 6px;
+#network.disconnected {
+    color: @accent_red;
+}
+
+#power-profiles-daemon {
+    padding: 2px 16px 2px 10px;
+}
+
+#cpu {
+    padding: 2px 15px 2px 10px;
+}
+
+#memory {
+    padding: 2px 15px 2px 10px;
+}
+
+#language {
+    color: @ink_muted;
+    padding: 2px 10px;
+}
+
+#clock {
+    background-color: @oled_surface;
+    color: @ink_primary;
+    border: 1px solid @oled_border;
+    border-radius: 999px;
+    padding: 2px 12px;
+    margin: 0 4px;
+    font-weight: bold;
+}
+
+#tray {
+    padding: 2px 8px;
+}
+
+#custom-power {
+    color: @accent_red;
+    padding: 2px 14px 2px 10px;
+    margin-left: 2px;
+}
+
+#custom-power:hover {
+    background-color: rgba(248, 113, 113, 0.16);
 }

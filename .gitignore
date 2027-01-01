@@ -1,2 +1,4 @@
 .gemini-clipboard/
 .DS_Store
+nvim/.config/go/
+

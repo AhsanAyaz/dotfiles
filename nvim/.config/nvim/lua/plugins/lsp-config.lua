@@ -1,200 +1,162 @@
 return {
-  -- Mason manages LSP server installations
-  {
-    "williamboman/mason.nvim",
-    lazy = false, -- Load Mason eagerly or on first command/event
-    config = function()
-      require("mason").setup({
-        -- You can add UI preferences or other Mason settings here
-        -- ui = { border = "rounded" }
-      })
-    end,
-  },
+	-- Mason manages LSP servers, formatters, linters, and CLI tools
+	{
+		"mason-org/mason.nvim",
+		lazy = false,
+		dependencies = {
+			"WhoIsSethDaniel/mason-tool-installer.nvim",
+		},
+		config = function()
+			require("mason").setup({
+				ui = {
+					icons = {
+						package_installed = "✓",
+						package_pending = "➜",
+						package_uninstalled = "✗",
+					},
+				},
+			})
 
-  -- Mason-lspconfig bridges Mason and nvim-lspconfig
-  {
-    "williamboman/mason-lspconfig.nvim",
-    lazy = false, -- Load early to ensure servers are ready
-    opts = {
-      -- A list of servers readily available from mason.nvim.
-      -- Add any other LSPs you use here (e.g., 'cssls', 'html', 'jsonls', 'eslint', 'bashls', 'dockerls', 'yamlls')
-      ensure_installed = {
-        "tsserver",                 -- TypeScript/JavaScript Language Server
-        "tailwindcss",            -- Tailwind CSS Language Server
-        "lua_ls",                 -- Lua Language Server (for Neovim config)
-        "cssls",
-        "html",
-        "jsonls",
-        "eslint",
-        "bashls",
-        "dockerls",
-        "yamlls",
-        "python-lsp-server",
-        -- "ruby_lsp",            -- Keep if you use Ruby
-        -- Add Angular Language Service if needed (often works well with tsserver, but can provide more Angular specifics)
-        "angularls",
-      },
-      -- Auto-install servers listed in ensure_installed (useful first time)
-      automatic_installation = true, -- Renamed from auto_install in newer versions, check plugin docs if needed
-    },
-    -- No specific config function needed here anymore,
-    -- as nvim-lspconfig below will handle the setup using mason-lspconfig's handlers.
-  },
+			require("mason-tool-installer").setup({
+				ensure_installed = {
+					"prettier",
+					"stylua",
+					"shellcheck",
+					"shfmt",
+					"black",
+					"isort",
+					"pylint",
+					"eslint_d",
+					"tree-sitter-cli",
+				},
+				auto_update = false,
+				run_on_start = true,
+			})
+		end,
+	},
 
-  -- nvim-lspconfig handles the actual configuration and attaching of LSPs
-  {
-    "neovim/nvim-lspconfig",
-    event = { "BufReadPre", "BufNewFile" }, -- Load when opening files
-    dependencies = {
-      "hrsh7th/cmp-nvim-lsp", -- Make sure you have nvim-cmp and this source installed
-      -- Add other dependencies like cmp-buffer, cmp-path, luasnip if you use them
-      "williamboman/mason-lspconfig.nvim", -- Ensures this runs after mason-lspconfig
-    },
-    config = function()
-      local lspconfig = require("lspconfig")
-      local cmp_nvim_lsp = require("cmp_nvim_lsp")
-      local capabilities = cmp_nvim_lsp.default_capabilities() -- Use capabilities from nvim-cmp
+	-- nvim-lspconfig provides server definitions for Neovim's native vim.lsp.config API
+	{
+		"neovim/nvim-lspconfig",
+		lazy = false,
+		dependencies = {
+			"hrsh7th/cmp-nvim-lsp",
+		},
+		config = function()
+			local cmp_nvim_lsp = require("cmp_nvim_lsp")
+			local capabilities = cmp_nvim_lsp.default_capabilities()
 
-      -- Optional: If you want specific settings for certain servers,
-      -- you can still define them here or within the handlers below.
-      -- Example: Overriding cmd for ruby_lsp if needed
-      -- local servers = {
-      --   ruby_lsp = {
-      --     cmd = { "/home/typecraft/.asdf/shims/ruby-lsp" }
-      --   }
-      --   -- Add other server-specific overrides here
-      -- }
+			-- Global defaults for all LSP servers
+			vim.lsp.config("*", {
+				capabilities = capabilities,
+			})
 
-      -- Define a shared on_attach function for consistent keymaps
-      local on_attach = function(client, bufnr)
-        -- Use the keymaps from the example, adapted slightly
-        local opts = { buffer = bufnr, noremap = true, silent = true }
-        local keymap = vim.keymap.set -- Use vim.keymap.set for Neovim 0.7+
+			-- Lua Language Server configuration for Neovim config development
+			vim.lsp.config("lua_ls", {
+				settings = {
+					Lua = {
+						runtime = { version = "LuaJIT" },
+						diagnostics = { globals = { "vim" } },
+						workspace = {
+							checkThirdParty = false,
+							library = vim.api.nvim_get_runtime_file("", true),
+						},
+						telemetry = { enable = false },
+					},
+				},
+			})
 
-        -- Note: Use <leader>gd if you prefer that over default gd
-        -- keymap('n', 'gd', vim.lsp.buf.definition, opts) -- Built-in gd often works well
-        keymap('n', '<leader>gd', '<cmd>Telescope lsp_definitions<CR>', opts) -- Or use Telescope
-        keymap('n', 'K', vim.lsp.buf.hover, opts)
-        keymap('n', 'gi', '<cmd>Telescope lsp_implementations<CR>', opts) -- Use Telescope for implementations
-        keymap('n', '<leader>D', vim.lsp.buf.type_definition, opts) -- Go to Type Definition
-        keymap('n', '<leader>ds', '<cmd>Telescope lsp_document_symbols<CR>', opts)
-        keymap('n', '<leader>ws', '<cmd>Telescope lsp_dynamic_workspace_symbols<CR>', opts)
-        keymap('n', 'gr', '<cmd>Telescope lsp_references<CR>', opts) -- Use Telescope for references
-        keymap('n', '<leader>ca', vim.lsp.buf.code_action, opts)
-        keymap('n', '<leader>rn', vim.lsp.buf.rename, opts)
-        keymap('n', '<leader>f', function() vim.lsp.buf.format { async = true } end, opts) -- Format buffer
+			-- Point pylsp's Jedi engine at the project's .venv/venv or active $VIRTUAL_ENV
+			vim.lsp.config("pylsp", {
+				before_init = function(_, config)
+					local venv = vim.env.VIRTUAL_ENV
+					if (not venv or venv == "") and config.root_dir then
+						for _, dir in ipairs({ ".venv", "venv" }) do
+							local candidate = config.root_dir .. "/" .. dir
+							if vim.uv.fs_stat(candidate .. "/bin/python") then
+								venv = candidate
+								break
+							end
+						end
+					end
+					if venv and venv ~= "" then
+						config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+							pylsp = {
+								plugins = {
+									jedi = { environment = venv .. "/bin/python" },
+								},
+							},
+						})
+					end
+				end,
+			})
 
-        -- Diagnostics
-        keymap('n', '<leader>d', vim.diagnostic.open_float, opts)
-        keymap('n', '[d', vim.diagnostic.goto_prev, opts)
-        keymap('n', ']d', vim.diagnostic.goto_next, opts)
+			-- Shared LSP keymaps via native LspAttach autocmd
+			local lsp_attach_group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true })
+			vim.api.nvim_create_autocmd("LspAttach", {
+				group = lsp_attach_group,
+				callback = function(event)
+					local client = vim.lsp.get_client_by_id(event.data.client_id)
+					local bufnr = event.buf
+					local opts = { buffer = bufnr, noremap = true, silent = true }
+					local keymap = vim.keymap.set
 
-        -- Optional: If the server supports inlay hints
-        if client.supports_method("textDocument/inlayHint") then
-            keymap('n', '<leader>ih', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end, opts)
-        end
+					keymap("n", "<leader>gd", "<cmd>Telescope lsp_definitions<CR>", opts)
+					keymap("n", "K", vim.lsp.buf.hover, opts)
+					keymap("n", "gi", "<cmd>Telescope lsp_implementations<CR>", opts)
+					keymap("n", "<leader>D", vim.lsp.buf.type_definition, opts)
+					keymap("n", "<leader>ds", "<cmd>Telescope lsp_document_symbols<CR>", opts)
+					keymap("n", "<leader>ws", "<cmd>Telescope lsp_dynamic_workspace_symbols<CR>", opts)
+					keymap("n", "gr", "<cmd>Telescope lsp_references<CR>", opts)
+					keymap("n", "<leader>ca", vim.lsp.buf.code_action, opts)
+					keymap("n", "<leader>rn", vim.lsp.buf.rename, opts)
 
-        -- Set other buffer-local options if needed
-        vim.bo[bufnr].omnifunc = 'v:lua.vim.lsp.omnifunc'
+					-- Diagnostics
+					keymap("n", "<leader>d", vim.diagnostic.open_float, opts)
+					keymap("n", "[d", function()
+						vim.diagnostic.jump({ count = -1, float = true })
+					end, opts)
+					keymap("n", "]d", function()
+						vim.diagnostic.jump({ count = 1, float = true })
+					end, opts)
 
-        print("LSP attached: " .. client.name)
-      end
+					-- Inlay hints toggle if supported by the server
+					if client and client:supports_method("textDocument/inlayHint") then
+						keymap("n", "<leader>ih", function()
+							vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }), { bufnr = bufnr })
+						end, opts)
+					end
 
-      -- Get the list of servers setup by mason-lspconfig
-      local servers_to_setup = require("mason-lspconfig").get_installed_servers() -- Or use opts.ensure_installed if preferred
+					vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
+				end,
+			})
+		end,
+	},
 
-      for _, server_name in ipairs(servers_to_setup) do
-        -- Default settings for most servers
-        local server_opts = {
-          on_attach = on_attach,
-          capabilities = capabilities,
-        }
-
-        -- Apply specific overrides if needed (e.g., the ruby_lsp cmd path)
-        if server_name == "ruby_lsp" then
-          server_opts.cmd = { "/home/typecraft/.asdf/shims/ruby-lsp" }
-        end
-        if server_name == "lua_ls" then
-          -- Apply specific settings for lua_ls needed for Neovim config development
-           require('lspconfig').lua_ls.setup(vim.tbl_deep_extend("force", server_opts, {
-              settings = {
-                  Lua = {
-                      runtime = { version = 'LuaJIT' },
-                      diagnostics = { globals = {'vim'} },
-                      workspace = { library = vim.api.nvim_get_runtime_file("", true) },
-                      telemetry = { enable = false },
-                  },
-              },
-          }))
-        else
-          -- Setup server with default opts
-          lspconfig[server_name].setup(server_opts)
-        end
-      end
-    end,
-  },
-
-  -- Make sure you have nvim-cmp configured as well
-  -- Example minimal nvim-cmp setup (add this if you don't have one)
-  -- {
-  --   'hrsh7th/nvim-cmp',
-  --   event = "InsertEnter",
-  --   dependencies = {
-  --     'hrsh7th/cmp-nvim-lsp', -- Source for LSP
-  --     'hrsh7th/cmp-buffer',  -- Source for buffer words
-  --     'hrsh7th/cmp-path',    -- Source for paths
-  --     'L3MON4D3/LuaSnip',   -- Required for snippet support
-  --     'saadparwaiz1/cmp_luasnip', -- Bridge between cmp and LuaSnip
-  --   },
-  --   config = function()
-  --     local cmp = require('cmp')
-  --     local luasnip = require('luasnip')
-  --
-  --     cmp.setup({
-  --       snippet = {
-  --         expand = function(args)
-  --           luasnip.lsp_expand(args.body)
-  --         end,
-  --       },
-  --       mapping = cmp.mapping.preset.insert({
-  --         ['<C-k>'] = cmp.mapping.select_prev_item(), -- Previous item
-  --         ['<C-j>'] = cmp.mapping.select_next_item(), -- Next item
-  --         ['<C-b>'] = cmp.mapping.scroll_docs(-4),
-  --         ['<C-f>'] = cmp.mapping.scroll_docs(4),
-  --         ['<C-Space>'] = cmp.mapping.complete(), -- Trigger completion
-  --         ['<C-e>'] = cmp.mapping.abort(),      -- Close completion
-  --         ['<CR>'] = cmp.mapping.confirm({ select = true }), -- Confirm selection
-  --         ["<Tab>"] = cmp.mapping(function(fallback) -- Tab completion / snippet navigation
-  --           if cmp.visible() then
-  --             cmp.select_next_item()
-  --           elseif luasnip.expand_or_jumpable() then
-  --             luasnip.expand_or_jump()
-  --           else
-  --             fallback()
-  --           end
-  --         end, { "i", "s" }),
-  --         ["<S-Tab>"] = cmp.mapping(function(fallback)
-  --           if cmp.visible() then
-  --             cmp.select_prev_item()
-  --           elseif luasnip.jumpable(-1) then
-  --             luasnip.jump(-1)
-  --           else
-  --             fallback()
-  --           end
-  --         end, { "i", "s" }),
-  --       }),
-  --       sources = cmp.config.sources({
-  --         { name = 'nvim_lsp' },
-  --         { name = 'luasnip' },
-  --         { name = 'buffer' },
-  --         { name = 'path' },
-  --       }),
-  --       -- Optional: Add nice borders and formatting
-  --       -- window = {
-  --       --   completion = cmp.config.window.bordered(),
-  --       --   documentation = cmp.config.window.bordered(),
-  --       -- },
-  --     })
-  --   end,
-  -- },
+	-- mason-lspconfig v2 installs servers and auto-enables them via native vim.lsp.enable()
+	{
+		"mason-org/mason-lspconfig.nvim",
+		lazy = false,
+		dependencies = {
+			"mason-org/mason.nvim",
+			"neovim/nvim-lspconfig",
+		},
+		opts = {
+			ensure_installed = {
+				"ts_ls",
+				"tailwindcss",
+				"lua_ls",
+				"cssls",
+				"html",
+				"jsonls",
+				"eslint",
+				"bashls",
+				"dockerls",
+				"yamlls",
+				"pylsp",
+				"angularls",
+			},
+			automatic_enable = true,
+		},
+	},
 }
