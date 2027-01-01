@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply studio settings to OBSBOT Tiny 3 Lite on login
+After=basic.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/ahsan/.local/bin/obsbot-apply-settings
+
+[Install]
+WantedBy=default.target

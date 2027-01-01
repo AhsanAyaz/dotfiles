@@ -1,0 +1,6 @@
+{
+  "device": "alsa_input.usb-Shure_Inc_Shure_MV7-00.mono-fallback",
+  "device-description": "Shure MV7 Mono",
+  "device-profile": "analog-input",
+  "preset-name": "Shure-MV7-Podcast"
+}
