@@ -2,21 +2,30 @@
 set -euo pipefail
 
 DEV="/dev/v4l/by-id/usb-Remo_Tech_Co.__Ltd._OBSBOT_Tiny_3_Lite-video-index0"
+MODE="${1:-studio}"
 
 if [[ ! -e "$DEV" ]]; then
   echo "OBSBOT Tiny 3 Lite not connected ($DEV missing), skipping."
   exit 0
 fi
 
-# Apply OBSBOT SDK-only settings (HDR=Off, Face AE=On, Face Focus=On) from ~/.config/obsbot-control/settings.conf.
-# Note: obsbot-cli can exit non-zero on Tiny 3 Lite at the white_balance step, so ignore its exit code and apply V4L2 below.
+# Apply OBSBOT SDK-only settings (HDR=Off, Face AE, Face Focus) from ~/.config/obsbot-control/settings.conf.
+# obsbot-cli can exit non-zero on Tiny 3 Lite at the white_balance step, so ignore its exit code and apply V4L2 below.
 if command -v obsbot-cli >/dev/null 2>&1; then
   obsbot-cli >/dev/null 2>&1 || true
 fi
 
-# Apply deterministic V4L2 image & white balance controls.
+# Shared color & sharpness baseline
 v4l2-ctl -d "$DEV" -c \
-  brightness=50,contrast=50,saturation=50,sharpness=40,backlight_compensation=7,power_line_frequency=1,white_balance_automatic=0
+  brightness=50,contrast=50,saturation=50,sharpness=25,power_line_frequency=1,white_balance_automatic=0
 v4l2-ctl -d "$DEV" -c white_balance_temperature=4600
 
-echo "Applied OBSBOT Tiny 3 Lite studio settings on $DEV."
+if [[ "$MODE" == "auto" ]]; then
+  v4l2-ctl -d "$DEV" -c auto_exposure=0,backlight_compensation=7
+  echo "Applied OBSBOT Tiny 3 Lite AUTO exposure settings on $DEV."
+else
+  # Default: locked low-gain studio manual exposure (1/33s, Gain 6, zero grain)
+  v4l2-ctl -d "$DEV" -c auto_exposure=1
+  v4l2-ctl -d "$DEV" -c exposure_time_absolute=300,gain=6
+  echo "Applied OBSBOT Tiny 3 Lite STUDIO manual settings (1/33s, gain=6, sharpness=25, 4600K) on $DEV."
+fi
